@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">CreatorKhoj</string>
+    <string name="tagline_en">Discover local YouTubers, Instagrammers &amp; Vloggers near you</string>
+    <string name="tagline_hi">अपने आस-पास के लोकल यूट्यूबर्स, इंस्टाग्रामर्स और व्लॉगर्स को खोजें</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="continue_guest">Continue as Guest</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_add_profile">Add Profile</string>
+    <string name="nav_account">Account</string>
+    <string name="search_placeholder">Search by city, area, or PIN code…</string>
+    <string name="use_my_location">Use My Current Location</string>
+    <string name="visit_channel">Visit Channel</string>
+    <string name="collaborate_contact">Collaborate</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

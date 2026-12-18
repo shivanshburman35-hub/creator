@@ -1,0 +1,6 @@
+{
+  "name": "CreatorKhoj",
+  "description": "Local Creator Discovery app to find YouTubers, Instagrammers, and Vloggers near you with an interactive map and creator profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,171 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidCreator(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.category in ['YouTuber', 'Instagrammer', 'Vlogger', 'Gamer', 'Tech', 'Food & Travel'] &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+             data.areaName is string && data.areaName.size() >= 2 && data.areaName.size() <= 80 &&
+             data.pinCode is string && data.pinCode.matches('^[1-9][0-9]{5}$') &&
+             data.bio is string && data.bio.size() >= 5 && data.bio.size() <= 400 &&
+             data.followerCount is int && data.followerCount >= 0 && data.followerCount <= 1000000000 &&
+             (data.latitude is float || data.latitude is int) && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             (data.longitude is float || data.longitude is int) && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.status in ['published', 'hidden'] &&
+             (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300)) &&
+             (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 300)) &&
+             (!('contactHandle' in data) || (data.contactHandle is string && data.contactHandle.size() <= 100)) &&
+             (!('photoData' in data) || (data.photoData is string && data.photoData.size() <= 200000));
+    }
+
+    function isValidUserPreference(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.preferredLanguage in ['en', 'hi'] &&
+             data.darkMode is bool &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100));
+    }
+
+    function isValidCollabNote(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 500;
+    }
+
+    // --- Collection: /creators/{creatorId} ---
+    match /creators/{creatorId} {
+      allow get: if isSignedIn() && isValidId(creatorId) &&
+                    (existing().status == 'published' || existing().userId == request.auth.uid);
+
+      // Enforces status == 'published' at rule level; client queries MUST filter whereEqualTo("status", "published")
+      allow list: if isSignedIn() && existing().status == 'published';
+
+      allow create: if isSignedIn() &&
+                       isValidId(creatorId) &&
+                       request.auth.uid == creatorId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'category', 'city', 'areaName', 'pinCode',
+                         'bio', 'followerCount', 'latitude', 'longitude', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'category', 'city', 'areaName', 'pinCode',
+                         'bio', 'followerCount', 'youtubeUrl', 'instagramUrl',
+                         'contactHandle', 'photoData', 'latitude', 'longitude',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidCreator(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(creatorId) &&
+                       request.auth.uid == creatorId &&
+                       isValidCreator(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'category', 'city', 'areaName', 'pinCode',
+                         'bio', 'followerCount', 'youtubeUrl', 'instagramUrl',
+                         'contactHandle', 'photoData', 'latitude', 'longitude',
+                         'status', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(creatorId) &&
+                       request.auth.uid == creatorId &&
+                       existing().userId == request.auth.uid;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'preferredLanguage', 'darkMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'preferredLanguage', 'darkMode', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserPreference(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserPreference(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'preferredLanguage', 'darkMode', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Subcollection: /users/{userId}/collab_notes/{noteId} ---
+      match /collab_notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'creatorId', 'creatorName', 'message', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'creatorId', 'creatorName', 'message', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidCollabNote(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidCollabNote(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['message', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+    }
+  }
+}

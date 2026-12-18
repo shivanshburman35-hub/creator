@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "CreatorProfile": {
+      "title": "CreatorProfile",
+      "description": "Public local creator profile for YouTubers, Instagrammers, Vloggers, Gamers, and Tech creators.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator who owns this profile."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name or channel name (English or Hindi)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["YouTuber", "Instagrammer", "Vlogger", "Gamer", "Tech", "Food & Travel"],
+          "description": "Primary content category."
+        },
+        "city": {
+          "type": "string",
+          "description": "City name (e.g., Katni, Jabalpur, Bhopal, Indore, Delhi)."
+        },
+        "areaName": {
+          "type": "string",
+          "description": "Local neighborhood or area name."
+        },
+        "pinCode": {
+          "type": "string",
+          "description": "6-digit Indian postal PIN code."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short creator bio in English or Hindi."
+        },
+        "followerCount": {
+          "type": "integer",
+          "description": "Subscriber or follower count."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "description": "Optional direct link to YouTube channel."
+        },
+        "instagramUrl": {
+          "type": "string",
+          "description": "Optional direct link to Instagram profile."
+        },
+        "contactHandle": {
+          "type": "string",
+          "description": "Optional collaboration handle or public inquiry tag."
+        },
+        "photoData": {
+          "type": "string",
+          "description": "Optional preset avatar key or compressed base64 data URI."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Latitude coordinate for map pin placement."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude coordinate for map pin placement."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "hidden"],
+          "description": "Visibility status of the creator profile."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "city",
+        "areaName",
+        "pinCode",
+        "bio",
+        "followerCount",
+        "latitude",
+        "longitude",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Private user account preferences such as theme and language.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Signed-in display name."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "Preferred UI language code."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Whether dark mode is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["userId", "preferredLanguage", "darkMode", "createdAt", "updatedAt"]
+    },
+    "CollabNote": {
+      "title": "CollabNote",
+      "description": "User-saved collaboration pitch or inquiry note for a local creator.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "Target creator ID."
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Target creator display name."
+        },
+        "message": {
+          "type": "string",
+          "description": "Collaboration pitch message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["userId", "creatorId", "creatorName", "message", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/creators/{creatorId}": {
+      "schema": { "$ref": "#/entities/CreatorProfile" },
+      "description": "Discoverable local creator profiles keyed by owner UID."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreference" },
+      "description": "Private user account preferences."
+    },
+    "/users/{userId}/collab_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/CollabNote" },
+      "description": "User-scoped collaboration pitches sent or drafted by the user."
+    }
+  }
+}
